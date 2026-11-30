@@ -1,3 +1,9 @@
+# Workspace support
+
+AST works on local workspaces only. Use the workspace ID, not a remote path. Queries, index updates, and `GET /api/workspaces/:id` return HTTP `409` with `success: false` and `error.code: "CAPABILITY_UNAVAILABLE"` for known peer and SSH workspaces, even when a peer is offline. Tool Runtime returns the same code in `errorCode`. An unknown ID does not mean remote. Workspace details still return `404 WORKSPACE_NOT_FOUND` for unknown IDs.
+
+In workspace details, `data.statistics.fileSet` is optional. Its `state` is `current`, `stale`, `unavailable`, or `unverified`. `previousIndex` tells you if the service kept the last index. When present, `mode` describes how files were selected and `issue` describes a config problem. A missing field does not confirm that the file set is current.
+
 # Persisted AST index compatibility
 
 Snapshot-backed AST answers can include `stale` and `generation`. `stale: true` means the data may be out of date. Treat a missing `stale` as unknown. `generation` identifies the data used for that answer; it is not a time or a number to sort. A result that combines different generations can omit it. Schema `compatibility: current` does not make a snapshot fresh. Status and file listing do not load symbol definitions or call relations. A query that needs a section beyond the memory limit reports `AST_INDEX_TOO_LARGE` instead of returning an empty result.
