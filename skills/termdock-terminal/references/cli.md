@@ -48,6 +48,15 @@ termdock tool diagnostics:performance-reset
 
 If a write returns `DEVELOPER_OPTIONS_DISABLED`, ask the user to enable Developer Options in Settings. Do not retry until it is enabled. See [the HTTP reference](api.md#developer-options-local-app) for limits, defaults, and response fields. Export Diagnostic Report is desktop-only.
 
+With Developer Options on, use the memory panel or read its trend from the CLI:
+
+```bash
+termdock tool diagnostics:memory-trend --input '{"limit":5}'
+termdock tool diagnostics:reclaim --input '{"action":"renderer-cache"}'
+```
+
+Reclaim has side effects. Check with the user before clearing a cache or requesting GC. Check `gcAvailable` in the trend before selecting `main-gc`. `diagnostics:heap-snapshot` and `diagnostics:renderer-memory-dump` are listed by `tool --list`, but only the main desktop window can capture files.
+
 Agent browser access is disabled in this build, even when browser tools are listed and the Terminal API token is valid. Do not attempt to grant yourself access or bypass the gate. The registered `snapshot`, `click`, `type`, `fill`, `get-text`, `screenshot`, and `wait` operations use the generic `termdock tool browser:<name> --input '<json>'` entry. They are limited to the main frame and finite DOM actions, not trusted input events. Reuse the exact `documentGeneration` and opaque `elementRef` returned by snapshot; after navigation or node replacement obtain a fresh snapshot. The CLI prints only the error code/message; use HTTP for `error.details`, and never automatically retry an unknown write outcome. Any future enablement requires desktop consent for a specific service token, workspace, surface, actions and finite duration; see `api.md`.
 
 To create a visible peer terminal, call `peer:terminal-workspaces` with `{peerId}`, then `peer:workspace-mount` with `{peerId,remoteWorkspaceId,workspaceName,deviceName}`. Pass the mount's returned `workspace.id`, not the host opaque `remoteWorkspaceId`, as `workspaceId` to the local tool (do not set a remote-routing `--workspace-id`):

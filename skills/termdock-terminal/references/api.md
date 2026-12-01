@@ -90,6 +90,19 @@ These writes require **Settings → Advanced Features → Developer Options**. O
 - `eventLoopDelay` is `{p50Ms, p95Ms, p99Ms, maxMs}` when there is a main event loop monitor. `renderer` is `{freezes, longTasks}` when the main renderer responds. Each entry has `{timestamp, durationMs}`. The long task history keeps at most 200 entries. These fields are `null` when unavailable.
 - With Developer Options off, the performance read returns `enabled:false`, empty arrays and `null` runtime metrics. Reset does not record its own timing. IPC handler timings are not included.
 
+#### Memory forensics
+
+| Tool | Input | Data |
+| --- | --- | --- |
+| `diagnostics:memory-trend` | Optional `limit` (1–10, default 5) and `offset` (0–480, default 0), counting back from the latest sample | `{enabled, gcAvailable, intervalMs, sampleCount, nextOffset, growthThreshold, growing, samples}`. A sample has `timestamp` (ISO 8601), `rendererPid` (or null), and numeric `values` for main heap bytes, active handles/requests, EventBus listeners and profile contributor metrics. Each page is oldest to newest. `nextOffset` is null on the last page. |
+| `diagnostics:heap-snapshot` | `{}` | Main-window UI only. Returns `{path}` under `userData/diagnostics/heap-snapshots/`. Keeps the three most recent snapshots. |
+| `diagnostics:renderer-memory-dump` | `{}` | Main-window UI only. Returns `{path}` under `userData/diagnostics/renderer-memory-flight-recorder/manual/`. Close DevTools and detach debuggers before capturing. |
+| `diagnostics:reclaim` | `{action}`: `renderer-cache`, `session-cache`, or `main-gc` when `gcAvailable` is true | `{action, before, after, delta}`. Each reading has `main: {rss, heapUsed}` and `rendererWorkingSetBytes` and `appWorkingSetBytes` (null if unavailable; the app sum can count shared pages more than once). All values are bytes. `delta` is after minus before, so a negative value is a drop. |
+
+The trend samples every 30 seconds and retains up to four hours. `growing` lists `{metric, increases}` for the latest consecutive streak if it exceeds `growthThreshold` (four). Equal, missing, or falling values end a streak. Growth is a lead, not proof of a leak. Turning Developer Options off clears the trend and stops its sampling. The read still returns its shape with `enabled: false` and empty results. All three writes require Developer Options and otherwise return `DEVELOPER_OPTIONS_DISABLED`.
+
+All four names appear in local `GET /api/tools`. HTTP cannot run either file capture (`DIAGNOSTICS_MEMORY_UI_ONLY`). Capture files can contain private data and are not included in support reports. A main heap snapshot can pause the app and needs extra memory. Reclaim reports immediate observations, not a promise that memory drops. `session-cache` clears the main window session's HTTP cache, not cookies or site data.
+
 ## Terminal sessions
 
 The host masks known secrets as [REDACTED] by default in output (including raw),
