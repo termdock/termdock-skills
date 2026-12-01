@@ -42,6 +42,8 @@ termdock tool diagnostics:status
 termdock tool diagnostics:log-tail --input '{"level":"warn","lines":20}'
 termdock tool diagnostics:set-log-level --input '{"level":"debug"}'
 termdock tool diagnostics:probe-set --input '{"probe":"activity","enabled":true}'
+termdock tool diagnostics:performance
+termdock tool diagnostics:performance-reset
 ```
 
 If a write returns `DEVELOPER_OPTIONS_DISABLED`, ask the user to enable Developer Options in Settings. Do not retry until it is enabled. See [the HTTP reference](api.md#developer-options-local-app) for limits, defaults, and response fields. Export Diagnostic Report is desktop-only.

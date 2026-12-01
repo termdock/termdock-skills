@@ -80,8 +80,15 @@ Call these app-wide tools without a remote workspace context. The local Terminal
 | `diagnostics:log-tail` | Optional `lines` (integer 1–100; default 50) and exact `level` (`debug`, `info`, `warn`, `error`) | `{entries}` in file order from the latest matches in `app.log`. Each entry has `timestamp` (ISO 8601), `level`, `message` (up to 1,000 characters), and `source`. Only flushed entries within the newest 10 MiB of the active file are read. Structured data and rotated files are not returned. Log messages may still contain private information. |
 | `diagnostics:set-log-level` | `{level}` | Current status after changing the shared Logger. |
 | `diagnostics:probe-set` | `{probe, enabled}` with a boolean `enabled` | Current status after changing the named probe. |
+| `diagnostics:performance` | `{}` | `{enabled, tools, slowCalls, eventLoopDelay, renderer}`. See the fields below. |
+| `diagnostics:performance-reset` | `{}` | `{reset:true}`. Clear the in-memory timing data and start a new measurement window. |
 
-Both writes require **Settings → Advanced Features → Developer Options**. Otherwise they return HTTP 409 `DEVELOPER_OPTIONS_DISABLED`. Turning it off restores the probes' and the app log level's startup defaults (`TERMDOCK_LOG_LEVEL`, or `info` when unset). The corresponding environment variables are `TERMDOCK_DEBUG`, `TERMDOCK_ACTIVITY_PROBE`, `TERMDOCK_TYPING_PROBE`, and `AST_API_DEBUG`. The AST worker receives the effective flag without a restart; its own startup log filters and the main Logger's level still apply. Reads work with the setting off. The desktop-only `diagnostics:export-report` can appear in discovery, but HTTP calls are refused with `DIAGNOSTICS_EXPORT_UI_ONLY`.
+These writes require **Settings → Advanced Features → Developer Options**. Otherwise they return HTTP 409 `DEVELOPER_OPTIONS_DISABLED`. Turning it off restores the probes' and the app log level's startup defaults (`TERMDOCK_LOG_LEVEL`, or `info` when unset). The corresponding environment variables are `TERMDOCK_DEBUG`, `TERMDOCK_ACTIVITY_PROBE`, `TERMDOCK_TYPING_PROBE`, and `AST_API_DEBUG`. The AST worker receives the effective flag without a restart; its own startup log filters and the main Logger's level still apply. Reads work with the setting off. The desktop-only `diagnostics:export-report` can appear in discovery, but HTTP calls are refused with `DIAGNOSTICS_EXPORT_UI_ONLY`.
+
+- `tools` has one row per executed tool: `{tool, count, p50Ms, p95Ms, maxMs}`. Percentiles are estimates from a fixed-size histogram. Timing uses executor duration, not time waiting in the tool queue.
+- `slowCalls` has the latest 200 completed calls over 500 ms, oldest first. Entries have `{tool, durationMs, timestamp, success}`. The timestamp is Unix time in milliseconds. Input, output and error text are not stored.
+- `eventLoopDelay` is `{p50Ms, p95Ms, p99Ms, maxMs}` when there is a main event loop monitor. `renderer` is `{freezes, longTasks}` when the main renderer responds. Each entry has `{timestamp, durationMs}`. The long task history keeps at most 200 entries. These fields are `null` when unavailable.
+- With Developer Options off, the performance read returns `enabled:false`, empty arrays and `null` runtime metrics. Reset does not record its own timing. IPC handler timings are not included.
 
 ## Terminal sessions
 
