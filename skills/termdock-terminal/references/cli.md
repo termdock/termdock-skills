@@ -74,7 +74,7 @@ On macOS, `session list --json` may report `broker.localNetworkAttribution: "sev
 termdock session create --workspace <id> [--name <name>] [--background] --json
 termdock session list [--workspace <id>] --json
 termdock session rename <id> <name> --json
-termdock session output <id> [--mode raw|text|content|screen] [--lines <n>] [--since <cursor>] --json
+termdock session output <id> [--mode raw|text|content|screen|lines] [--lines <n>] [--since <cursor>] --json
 termdock session output <id> [--mode raw|text|content] [--lines <n>] [--since <cursor>] --follow [--json]
 termdock session wait <id> --text|--gone|--regex <value> [--flags im] [--timeout <ms>] [--workspace <id>] [--authority <value>] --json
 termdock session input <id> <text> [--enter] --json
@@ -101,12 +101,14 @@ registry write, so a reported name survives restart.
 | `--name` | Names the tab. Use it: a name is what makes the session addressable later |
 | `--mode text` | Scrollback as plain text. The default choice for "what happened" |
 | `--mode screen` | What is on the screen right now. The choice for "is it waiting at a prompt". Works without a visible pane (read from the headless screen) |
+| `--mode lines` | Read a full command or long line that wraps. Broker only. `--lines` takes the last N logical lines from the normal buffer. Do not use `--since` or `--follow` |
 | `--mode raw` | Keeps ANSI sequences in unaffected output. Known secrets are still masked by default |
 | `--since <cursor>` | Only what arrived after that line cursor, from a previous read; supported for broker-owned `persistent-term-*` too. Check `truncated` after clear/rebuild |
 | `--follow` | Streams instead of returning once, including broker-owned `persistent-term-*` attached to this Main. Ends explicitly on detach/takeover/disconnect/exit |
 | `--enter` | Submits the line. Without it the text sits at the prompt unsent |
 
 Output, follow, and log reads can show [REDACTED]. Only the user should turn off masking in Settings → Terminal.
+Use `--mode text --follow` to follow new output. For a broker snapshot, use `--mode lines --json` to read wrapped lines once.
 
 `session attach` takes over the terminal you run it in. Leave it to a human.
 

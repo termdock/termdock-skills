@@ -83,9 +83,9 @@ Terminal. Turning it off does not restore text already masked in a persisted log
 | `GET` | `/api/terminal/sessions` | List. `?workspaceId=` filters |
 | `PATCH` | `/api/terminal/sessions/:id` | Rename. Body is `{ "name": "..." }`; returns the applied `{ "sessionId", "name" }` |
 | `GET` | `/api/terminal/sessions/:id/status` | Activity, whether it is waiting at a prompt |
-| `GET` | `/api/terminal/sessions/:id/output` | Read. `?mode=raw\|text\|content\|screen`, `?lines=`, `?since=` (App-style line cursor, including broker-owned `persistent-term-*`; inspect `truncated`) |
+| `GET` | `/api/terminal/sessions/:id/output` | Read. `?mode=raw\|text\|content\|screen\|lines`, `?lines=`, `?since=` for raw, text, and content only (inspect `truncated`) |
 | `POST` | `/api/terminal/sessions/:id/wait` | Current-screen text/gone/regex condition; same service as read-only `terminal:wait-condition` |
-| `GET` | `/api/terminal/sessions/:id/events` | Same content as an SSE stream, including broker-owned `persistent-term-*` attached to this Main; `output.error` ends lost/ended attachments |
+| `GET` | `/api/terminal/sessions/:id/events` | SSE for raw, text, and content only, including broker-owned `persistent-term-*` attached to this Main; `output.error` ends lost/ended attachments |
 | `GET` | `/api/terminal/sessions/:id/log` | The persisted session log on disk |
 | `GET` | `/api/terminal/sessions/:id/ports` | Ports the processes in that session are listening on |
 | `POST` | `/api/terminal/sessions/:id/input` | Write to the PTY. `data`, `appendEnter`, `submitKey` |
@@ -100,6 +100,12 @@ Terminal. Turning it off does not restore text already masked in a persisted log
 `:id` accepts a session id or a tab name. So do the layout endpoints below:
 `sessionIds`, the `assign` body's `sessionId`, and the `contentId` of each
 `terminal` pane in a restore snapshot.
+
+Use `mode=lines` to read a full command or long line that wraps. It takes the
+last `lines` logical lines from the broker's normal buffer, including retained
+history. Send `ifHash=<outputHash>` on the next read to skip unchanged output.
+`lines` does not use `since` or `waitForChange`. Use `mode=text` for SSE follow.
+App-owned, SSH, peer, and tmux terminals do not support `lines`.
 
 ### Exact workspace reads (1.23.0)
 
