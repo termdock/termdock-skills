@@ -81,7 +81,7 @@ Call these app-wide tools without a remote workspace context. The local Terminal
 | `diagnostics:set-log-level` | `{level}` | Current status after changing the shared Logger. |
 | `diagnostics:probe-set` | `{probe, enabled}` with a boolean `enabled` | Current status after changing the named probe. |
 
-Both writes require **Settings → Advanced Features → Developer Options**. Otherwise they return HTTP 409 `DEVELOPER_OPTIONS_DISABLED`. Turning it off restores the probes' startup defaults and the app log level `info`. The corresponding environment variables are `TERMDOCK_DEBUG`, `TERMDOCK_ACTIVITY_PROBE`, `TERMDOCK_TYPING_PROBE`, and `AST_API_DEBUG`. The AST worker receives the effective flag without a restart; its own startup log filters and the main Logger's level still apply. Reads work with the setting off. The desktop-only `diagnostics:export-report` can appear in discovery, but HTTP calls are refused with `DIAGNOSTICS_EXPORT_UI_ONLY`.
+Both writes require **Settings → Advanced Features → Developer Options**. Otherwise they return HTTP 409 `DEVELOPER_OPTIONS_DISABLED`. Turning it off restores the probes' and the app log level's startup defaults (`TERMDOCK_LOG_LEVEL`, or `info` when unset). The corresponding environment variables are `TERMDOCK_DEBUG`, `TERMDOCK_ACTIVITY_PROBE`, `TERMDOCK_TYPING_PROBE`, and `AST_API_DEBUG`. The AST worker receives the effective flag without a restart; its own startup log filters and the main Logger's level still apply. Reads work with the setting off. The desktop-only `diagnostics:export-report` can appear in discovery, but HTTP calls are refused with `DIAGNOSTICS_EXPORT_UI_ONLY`.
 
 ## Terminal sessions
 
