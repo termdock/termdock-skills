@@ -90,6 +90,12 @@ These writes require **Settings → Advanced Features → Developer Options**. O
 - `eventLoopDelay` is `{p50Ms, p95Ms, p99Ms, maxMs}` when there is a main event loop monitor. `renderer` is `{freezes, longTasks}` when the main renderer responds. Each entry has `{timestamp, durationMs}`. The long task history keeps at most 200 entries. These fields are `null` when unavailable.
 - With Developer Options off, the performance read returns `enabled:false`, empty arrays and `null` runtime metrics. Reset does not record its own timing. IPC handler timings are not included.
 
+#### Stale write checks
+
+`diagnostics:stale-writes` is read-only and takes `{}`. It returns `{enabled, counts, recent}`. Each count is `{owner, entry, count}` for rejected generation checks since Developer Options was enabled. `recent` holds the latest 200 records, oldest first, with `{owner, entry, timestamp}` (Unix milliseconds). No session ID, key, or terminal input is stored. Only the local PTY write coordinator reports these checks.
+
+Turning Developer Options off clears the counts and records. The read then returns `{enabled:false, counts:[], recent:[]}`. The checks still block stale work.
+
 #### Memory forensics
 
 | Tool | Input | Data |
