@@ -70,6 +70,19 @@ Persistent writer handoff uses the same entry, not a new dedicated route. Read t
 
 External local tmux requires prior desktop consent. `terminal:tmux-grant {socketPath}`, `terminal:tmux-grants {}` and `terminal:tmux-revoke {grantId}` only accept a trusted Main-window UI caller; HTTP cannot list grants, grant or revoke, even with a Terminal API token. After the user grants a socket, HTTP may call `terminal:tmux-list {grantId}` and mount a returned `targetId`. The legacy list `{socketPath}` only looks up an existing grant; a same-UID accessible socket is not authorization. Missing/revoked consent or a replaced socket returns `403 SOCKET_NOT_AUTHORIZED`, before any tmux probe or attach. Terminate still requires its exact mount confirmation and a current grant. Ask the user to authorize again; do not retry to obtain access. Grants persist owner-only, with a 64-entry bound. The desktop grants a socket from the "External tmux panes" picker, opened from the Integrations menu at the right end of the bottom toolbar (#2650, #2684); the picker now lists authorized sockets with consent time and current attachment count, and provides a revoke confirmation. The grant list returns only `grantId`, `path`, `grantedAt` (ISO time, or null for older grants with no recorded time), and `mountCount`, never device/inode/UID. Revoking removes saved consent and detaches all Termdock attachments on that socket without killing native panes. Tabs remain marked “Authorization revoked”; `terminal:status` adds `session.tmuxState: "revoked"` for those retained tabs. Authority is invalidated before detach, and queued writes recheck the captured grant/mount generation before sending. Commands already sent before revocation cannot be recalled and are never replayed. Reauthorize and explicitly mount again to resume access.
 
+### Developer Options (local app)
+
+Call these app-wide tools without a remote workspace context. The local Terminal API bearer and scope rules above still apply. The tools do not run on Peer/SSH workspaces and are not part of Code Graph MCP.
+
+| Tool | Input | Data |
+| --- | --- | --- |
+| `diagnostics:status` | `{}` | `{enabled, logLevel, probes}`. Each of `debug`, `activity`, `typing`, and `ast` has `{enabled, source}`. Source is `environment` for the startup default or `runtime` for a change made this run. |
+| `diagnostics:log-tail` | Optional `lines` (integer 1–100; default 50) and exact `level` (`debug`, `info`, `warn`, `error`) | `{entries}` in file order from the latest matches in `app.log`. Each entry has `timestamp` (ISO 8601), `level`, `message` (up to 1,000 characters), and `source`. Only flushed entries within the newest 10 MiB of the active file are read. Structured data and rotated files are not returned. Log messages may still contain private information. |
+| `diagnostics:set-log-level` | `{level}` | Current status after changing the shared Logger. |
+| `diagnostics:probe-set` | `{probe, enabled}` with a boolean `enabled` | Current status after changing the named probe. |
+
+Both writes require **Settings → Advanced Features → Developer Options**. Otherwise they return HTTP 409 `DEVELOPER_OPTIONS_DISABLED`. Turning it off restores the probes' startup defaults and the app log level `info`. The corresponding environment variables are `TERMDOCK_DEBUG`, `TERMDOCK_ACTIVITY_PROBE`, `TERMDOCK_TYPING_PROBE`, and `AST_API_DEBUG`. The AST worker receives the effective flag without a restart; its own startup log filters and the main Logger's level still apply. Reads work with the setting off. The desktop-only `diagnostics:export-report` can appear in discovery, but HTTP calls are refused with `DIAGNOSTICS_EXPORT_UI_ONLY`.
+
 ## Terminal sessions
 
 The host masks known secrets as [REDACTED] by default in output (including raw),
