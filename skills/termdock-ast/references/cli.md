@@ -1,0 +1,13 @@
+# Code Graph MCP CLI
+
+Snapshot-backed AST answers can include `stale` and `generation`. `stale: true` means the data may be out of date. Treat a missing `stale` as unknown. `generation` identifies the data used for that answer; it is not a time or a number to sort. A result that combines different generations can omit it. Schema `compatibility: current` does not make a snapshot fresh. Status and file listing do not load symbol definitions or call relations. A query that needs a section beyond the memory limit reports `AST_INDEX_TOO_LARGE` instead of returning an empty result.
+
+Use Termdock 1.29 or later. Set the MCP client command to `termdock` and pass these arguments:
+
+```text
+mcp code-graph --path /absolute/path/to/project
+```
+
+If the client cannot find the CLI on its PATH, use the absolute path to the bundled CLI. On macOS this is usually `/Applications/Termdock.app/Contents/Resources/cli/termdock`. On Windows use `resources/cli/termdock.exe` from the installed app. On Linux use `resources/cli/termdock` from an extracted AppImage.
+
+The CLI starts a local stdio server without opening the Termdock UI or calling the Terminal API. Stdout carries only JSON-RPC. Read startup errors on stderr. The server can list tools without an index; to call tools, open the project in Termdock first to build its index. The server does not update the saved index.

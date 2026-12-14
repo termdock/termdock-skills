@@ -70,7 +70,50 @@ Persistent writer handoff uses the same entry, not a new dedicated route. Read t
 
 External local tmux requires prior desktop consent. `terminal:tmux-grant {socketPath}`, `terminal:tmux-grants {}` and `terminal:tmux-revoke {grantId}` only accept a trusted Main-window UI caller; HTTP cannot list grants, grant or revoke, even with a Terminal API token. After the user grants a socket, HTTP may call `terminal:tmux-list {grantId}` and mount a returned `targetId`. The legacy list `{socketPath}` only looks up an existing grant; a same-UID accessible socket is not authorization. Missing/revoked consent or a replaced socket returns `403 SOCKET_NOT_AUTHORIZED`, before any tmux probe or attach. Terminate still requires its exact mount confirmation and a current grant. Ask the user to authorize again; do not retry to obtain access. Grants persist owner-only, with a 64-entry bound. The desktop grants a socket from the "External tmux panes" picker, opened from the Integrations menu at the right end of the bottom toolbar (#2650, #2684); the picker now lists authorized sockets with consent time and current attachment count, and provides a revoke confirmation. The grant list returns only `grantId`, `path`, `grantedAt` (ISO time, or null for older grants with no recorded time), and `mountCount`, never device/inode/UID. Revoking removes saved consent and detaches all Termdock attachments on that socket without killing native panes. Tabs remain marked “Authorization revoked”; `terminal:status` adds `session.tmuxState: "revoked"` for those retained tabs. Authority is invalidated before detach, and queued writes recheck the captured grant/mount generation before sending. Commands already sent before revocation cannot be recalled and are never replayed. Reauthorize and explicitly mount again to resume access.
 
+### Developer Options (local app)
+
+Call these app-wide tools without a remote workspace context. The local Terminal API bearer and scope rules above still apply. The tools do not run on Peer/SSH workspaces and are not part of Code Graph MCP.
+
+| Tool | Input | Data |
+| --- | --- | --- |
+| `diagnostics:status` | `{}` | `{enabled, logLevel, probes}`. Each of `debug`, `activity`, `typing`, and `ast` has `{enabled, source}`. Source is `environment` for the startup default or `runtime` for a change made this run. |
+| `diagnostics:log-tail` | Optional `lines` (integer 1–100; default 50) and exact `level` (`debug`, `info`, `warn`, `error`) | `{entries}` in file order from the latest matches in `app.log`. Each entry has `timestamp` (ISO 8601), `level`, `message` (up to 1,000 characters), and `source`. Only flushed entries within the newest 10 MiB of the active file are read. Structured data and rotated files are not returned. Log messages may still contain private information. |
+| `diagnostics:set-log-level` | `{level}` | Current status after changing the shared Logger. |
+| `diagnostics:probe-set` | `{probe, enabled}` with a boolean `enabled` | Current status after changing the named probe. |
+| `diagnostics:performance` | `{}` | `{enabled, tools, slowCalls, eventLoopDelay, renderer}`. See the fields below. |
+| `diagnostics:performance-reset` | `{}` | `{reset:true}`. Clear the in-memory timing data and start a new measurement window. |
+
+These writes require **Settings → Advanced Features → Developer Options**. Otherwise they return HTTP 409 `DEVELOPER_OPTIONS_DISABLED`. Turning it off restores the probes' and the app log level's startup defaults (`TERMDOCK_LOG_LEVEL`, or `info` when unset). The corresponding environment variables are `TERMDOCK_DEBUG`, `TERMDOCK_ACTIVITY_PROBE`, `TERMDOCK_TYPING_PROBE`, and `AST_API_DEBUG`. The AST worker receives the effective flag without a restart; its own startup log filters and the main Logger's level still apply. Reads work with the setting off. The desktop-only `diagnostics:export-report` can appear in discovery, but HTTP calls are refused with `DIAGNOSTICS_EXPORT_UI_ONLY`.
+
+- `tools` has one row per executed tool: `{tool, count, p50Ms, p95Ms, maxMs}`. Percentiles are estimates from a fixed-size histogram. Timing uses executor duration, not time waiting in the tool queue.
+- `slowCalls` has the latest 200 completed calls over 500 ms, oldest first. Entries have `{tool, durationMs, timestamp, success}`. The timestamp is Unix time in milliseconds. Input, output and error text are not stored.
+- `eventLoopDelay` is `{p50Ms, p95Ms, p99Ms, maxMs}` when there is a main event loop monitor. `renderer` is `{freezes, longTasks}` when the main renderer responds. Each entry has `{timestamp, durationMs}`. The long task history keeps at most 200 entries. These fields are `null` when unavailable.
+- With Developer Options off, the performance read returns `enabled:false`, empty arrays and `null` runtime metrics. Reset does not record its own timing. IPC handler timings are not included.
+
+#### Stale write checks
+
+`diagnostics:stale-writes` is read-only and takes `{}`. It returns `{enabled, counts, recent}`. Each count is `{owner, entry, count}` for rejected generation checks since Developer Options was enabled. `recent` holds the latest 200 records, oldest first, with `{owner, entry, timestamp}` (Unix milliseconds). No session ID, key, or terminal input is stored. Only the local PTY write coordinator reports these checks.
+
+Turning Developer Options off clears the counts and records. The read then returns `{enabled:false, counts:[], recent:[]}`. The checks still block stale work.
+
+#### Memory forensics
+
+| Tool | Input | Data |
+| --- | --- | --- |
+| `diagnostics:memory-trend` | Optional `limit` (1–10, default 5) and `offset` (0–480, default 0), counting back from the latest sample | `{enabled, gcAvailable, intervalMs, sampleCount, nextOffset, growthThreshold, growing, samples}`. A sample has `timestamp` (ISO 8601), `rendererPid` (or null), and numeric `values` for main heap bytes, active handles/requests, EventBus listeners and profile contributor metrics. Each page is oldest to newest. `nextOffset` is null on the last page. |
+| `diagnostics:heap-snapshot` | `{}` | Main-window UI only. Returns `{path}` under `userData/diagnostics/heap-snapshots/`. Keeps the three most recent snapshots. |
+| `diagnostics:renderer-memory-dump` | `{}` | Main-window UI only. Returns `{path}` under `userData/diagnostics/renderer-memory-flight-recorder/manual/`. Close DevTools and detach debuggers before capturing. |
+| `diagnostics:reclaim` | `{action}`: `renderer-cache`, `session-cache`, or `main-gc` when `gcAvailable` is true | `{action, before, after, delta}`. Each reading has `main: {rss, heapUsed}` and `rendererWorkingSetBytes` and `appWorkingSetBytes` (null if unavailable; the app sum can count shared pages more than once). All values are bytes. `delta` is after minus before, so a negative value is a drop. |
+
+The trend samples every 30 seconds and retains up to four hours. `growing` lists `{metric, increases}` for the latest consecutive streak if it exceeds `growthThreshold` (four). Equal, missing, or falling values end a streak. Growth is a lead, not proof of a leak. Turning Developer Options off clears the trend and stops its sampling. The read still returns its shape with `enabled: false` and empty results. All three writes require Developer Options and otherwise return `DEVELOPER_OPTIONS_DISABLED`.
+
+All four names appear in local `GET /api/tools`. HTTP cannot run either file capture (`DIAGNOSTICS_MEMORY_UI_ONLY`). Capture files can contain private data and are not included in support reports. A main heap snapshot can pause the app and needs extra memory. Reclaim reports immediate observations, not a promise that memory drops. `session-cache` clears the main window session's HTTP cache, not cookies or site data.
+
 ## Terminal sessions
+
+The host masks known secrets as [REDACTED] by default in output (including raw),
+SSE events, prompt text and log reads. The user controls masking in Settings →
+Terminal. Turning it off does not restore text already masked in a persisted log.
 
 | Method | Path | Purpose |
 |---|---|---|
@@ -79,9 +122,9 @@ External local tmux requires prior desktop consent. `terminal:tmux-grant {socket
 | `GET` | `/api/terminal/sessions` | List. `?workspaceId=` filters |
 | `PATCH` | `/api/terminal/sessions/:id` | Rename. Body is `{ "name": "..." }`; returns the applied `{ "sessionId", "name" }` |
 | `GET` | `/api/terminal/sessions/:id/status` | Activity, whether it is waiting at a prompt |
-| `GET` | `/api/terminal/sessions/:id/output` | Read. `?mode=raw\|text\|content\|screen`, `?lines=`, `?since=` (App-style line cursor, including broker-owned `persistent-term-*`; inspect `truncated`) |
+| `GET` | `/api/terminal/sessions/:id/output` | Read. `?mode=raw\|text\|content\|screen\|lines`, `?lines=`, `?since=` for raw, text, and content only (inspect `truncated`) |
 | `POST` | `/api/terminal/sessions/:id/wait` | Current-screen text/gone/regex condition; same service as read-only `terminal:wait-condition` |
-| `GET` | `/api/terminal/sessions/:id/events` | Same content as an SSE stream, including broker-owned `persistent-term-*` attached to this Main; `output.error` ends lost/ended attachments |
+| `GET` | `/api/terminal/sessions/:id/events` | SSE for raw, text, and content only, including broker-owned `persistent-term-*` attached to this Main; `output.error` ends lost/ended attachments |
 | `GET` | `/api/terminal/sessions/:id/log` | The persisted session log on disk |
 | `GET` | `/api/terminal/sessions/:id/ports` | Ports the processes in that session are listening on |
 | `POST` | `/api/terminal/sessions/:id/input` | Write to the PTY. `data`, `appendEnter`, `submitKey` |
@@ -96,6 +139,12 @@ External local tmux requires prior desktop consent. `terminal:tmux-grant {socket
 `:id` accepts a session id or a tab name. So do the layout endpoints below:
 `sessionIds`, the `assign` body's `sessionId`, and the `contentId` of each
 `terminal` pane in a restore snapshot.
+
+Use `mode=lines` to read a full command or long line that wraps. It takes the
+last `lines` logical lines from the broker's normal buffer, including retained
+history. Send `ifHash=<outputHash>` on the next read to skip unchanged output.
+`lines` does not use `since` or `waitForChange`. Use `mode=text` for SSE follow.
+App-owned, SSH, peer, and tmux terminals do not support `lines`.
 
 ### Exact workspace reads (1.23.0)
 
@@ -457,7 +506,7 @@ The API also accepts `{"kind":"once","atMs":<future epoch milliseconds>}`.
 }
 ```
 
-The tool takes the same fields plus `sessionId`. `workspaceId` and `authority` are optional expected identity checks, not permission grants. App authority is `app`; broker authority is `broker:<attachmentId>` (or `broker:detached` for a detached snapshot).
+The tool takes the same fields plus `sessionId`. `workspaceId` and `authority` are optional expected identity checks, not permission grants. App authority is `app`; broker authority is `broker:<attachmentId>` (or `broker:detached` for a detached snapshot). Peer authority is `peer:<attachmentId>`.
 
 - `text`: a case-sensitive literal substring in the current screen. Regex metacharacters are literal.
 - `gone`: that literal is absent from the current screen. Initial absence succeeds, even if scrollback/history contains it. It does not mean history was deleted.
@@ -465,7 +514,9 @@ The tool takes the same fields plus `sessionId`. `workspaceId` and `authority` a
 - `timeoutMs`: default 30000, maximum 120000; finite nonnegative numbers only, with no clamping. `0` checks once, including an initial screen read and bounded regex evaluation; it does not subscribe for future matches.
 - The complete current screen is joined with newlines, using headless first and valid renderer fallback. Matching never reads history or truncates the screen. Limits: 16 waiters per session, 128 globally, 1024 UTF-8 bytes per value and a 256 KiB complete screen window.
 - Regex compilation and execution run only in abortable workers, at most two execution units and 50 ms per evaluation. Startup and queue time count toward the request deadline. Worker failure never falls back to Main.
-- Peer/SSH backends without this screen lease capability return `CAPABILITY_UNAVAILABLE`, without local IO. Broker snapshots are readable without acquiring a writer; a nonmatching continuous wait requires this Main's live attachment, otherwise it returns `CAPABILITY_UNAVAILABLE`.
+- A connected peer terminal reads the host's current screen and waits for updates from the peer output channel. A partial screen fails with `SNAPSHOT_TOO_LARGE`. A disconnect fails with `SCREEN_READ_UNAVAILABLE`, and session exit fails with `SESSION_ENDED`; neither satisfies `gone`. The wait never falls back to cached or local output or resumes on a new attachment.
+- SSH does not provide a reliable current screen for this check and returns `CAPABILITY_UNAVAILABLE`. Use `termdock session output <id> --mode text --json` to inspect SSH output.
+- Broker snapshots are readable without acquiring a writer; a nonmatching continuous wait requires this Main's live attachment, otherwise it returns `CAPABILITY_UNAVAILABLE`.
 
 ```json
 {"success":true,"data":{"sessionId":"zsh-example","kind":"text","matched":true,"timedOut":false,"observation":{"source":"headless","generation":"app:1","snapshotVersion":1}}}

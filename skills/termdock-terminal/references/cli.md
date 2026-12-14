@@ -35,6 +35,31 @@ Omitted input defaults to `{}`; `--input` and `--input-file` are mutually exclus
 
 Context flags become HTTP query parameters, never tool input or window identity. For remote routing use `--workspace-id`; input `workspaceId` alone is not context. Tool Runtime applies its existing checks; caller-dependent tools can refuse HTTP calls. A service token needs both `terminal` and `agent-session` scopes for this generic surface (a token with only one gets `403 FORBIDDEN_SCOPE`); the CLI's own token has both, and there are no further per-tool scope restrictions. Keep the API on loopback. See `api.md` for the shared response/error behavior.
 
+For local diagnostics, use the existing `tool` command without remote context:
+
+```bash
+termdock tool diagnostics:status
+termdock tool diagnostics:log-tail --input '{"level":"warn","lines":20}'
+termdock tool diagnostics:set-log-level --input '{"level":"debug"}'
+termdock tool diagnostics:probe-set --input '{"probe":"activity","enabled":true}'
+termdock tool diagnostics:performance
+termdock tool diagnostics:performance-reset
+termdock tool diagnostics:stale-writes
+```
+
+If a write returns `DEVELOPER_OPTIONS_DISABLED`, ask the user to enable Developer Options in Settings. Do not retry until it is enabled. See [the HTTP reference](api.md#developer-options-local-app) for limits, defaults, and response fields. Export Diagnostic Report is desktop-only.
+
+`diagnostics:stale-writes` reads counts and recent records of blocked stale PTY work. It returns empty results when Developer Options is off and never includes session IDs.
+
+With Developer Options on, use the memory panel or read its trend from the CLI:
+
+```bash
+termdock tool diagnostics:memory-trend --input '{"limit":5}'
+termdock tool diagnostics:reclaim --input '{"action":"renderer-cache"}'
+```
+
+Reclaim has side effects. Check with the user before clearing a cache or requesting GC. Check `gcAvailable` in the trend before selecting `main-gc`. `diagnostics:heap-snapshot` and `diagnostics:renderer-memory-dump` are listed by `tool --list`, but only the main desktop window can capture files.
+
 Agent browser access is disabled in this build, even when browser tools are listed and the Terminal API token is valid. Do not attempt to grant yourself access or bypass the gate. The registered `snapshot`, `click`, `type`, `fill`, `get-text`, `screenshot`, and `wait` operations use the generic `termdock tool browser:<name> --input '<json>'` entry. They are limited to the main frame and finite DOM actions, not trusted input events. Reuse the exact `documentGeneration` and opaque `elementRef` returned by snapshot; after navigation or node replacement obtain a fresh snapshot. The CLI prints only the error code/message; use HTTP for `error.details`, and never automatically retry an unknown write outcome. Any future enablement requires desktop consent for a specific service token, workspace, surface, actions and finite duration; see `api.md`.
 
 To create a visible peer terminal, call `peer:terminal-workspaces` with `{peerId}`, then `peer:workspace-mount` with `{peerId,remoteWorkspaceId,workspaceName,deviceName}`. Pass the mount's returned `workspace.id`, not the host opaque `remoteWorkspaceId`, as `workspaceId` to the local tool (do not set a remote-routing `--workspace-id`):
@@ -74,7 +99,7 @@ On macOS, `session list --json` may report `broker.localNetworkAttribution: "sev
 termdock session create --workspace <id> [--name <name>] [--background] --json
 termdock session list [--workspace <id>] --json
 termdock session rename <id> <name> --json
-termdock session output <id> [--mode raw|text|content|screen] [--lines <n>] [--since <cursor>] --json
+termdock session output <id> [--mode raw|text|content|screen|lines] [--lines <n>] [--since <cursor>] --json
 termdock session output <id> [--mode raw|text|content] [--lines <n>] [--since <cursor>] --follow [--json]
 termdock session wait <id> --text|--gone|--regex <value> [--flags im] [--timeout <ms>] [--workspace <id>] [--authority <value>] --json
 termdock session input <id> <text> [--enter] --json
@@ -101,10 +126,14 @@ registry write, so a reported name survives restart.
 | `--name` | Names the tab. Use it: a name is what makes the session addressable later |
 | `--mode text` | Scrollback as plain text. The default choice for "what happened" |
 | `--mode screen` | What is on the screen right now. The choice for "is it waiting at a prompt". Works without a visible pane (read from the headless screen) |
-| `--mode raw` | Keeps ANSI sequences |
+| `--mode lines` | Read a full command or long line that wraps. Broker only. `--lines` takes the last N logical lines from the normal buffer. Do not use `--since` or `--follow` |
+| `--mode raw` | Keeps ANSI sequences in unaffected output. Known secrets are still masked by default |
 | `--since <cursor>` | Only what arrived after that line cursor, from a previous read; supported for broker-owned `persistent-term-*` too. Check `truncated` after clear/rebuild |
 | `--follow` | Streams instead of returning once, including broker-owned `persistent-term-*` attached to this Main. Ends explicitly on detach/takeover/disconnect/exit |
 | `--enter` | Submits the line. Without it the text sits at the prompt unsent |
+
+Output, follow, and log reads can show [REDACTED]. Only the user should turn off masking in Settings → Terminal.
+Use `--mode text --follow` to follow new output. For a broker snapshot, use `--mode lines --json` to read wrapped lines once.
 
 `session attach` takes over the terminal you run it in. Leave it to a human.
 
@@ -355,8 +384,10 @@ termdock session wait shell --regex '^中文.*done$' --flags im --timeout 30000 
 
 Choose one condition flag. `text`/`gone` are case-sensitive literals, not regex; initial absence satisfies `gone`, regardless of old history. Regex uses implicit Unicode `u`, plus optional `i`/`m` once each. Empty values and other flags are rejected. This checks the complete current screen (headless first, renderer fallback), never history. A match is not task-completion evidence.
 
-`--timeout` defaults to 30000 ms, accepts finite nonnegative values up to 120000 without clamping, and `0` checks once. `--workspace` and `--authority` are optional expected identity checks, not authority grants. App authority is `app`; broker authority is `broker:<attachmentId>`. The name resolves once; exit, rebuild or attachment change cannot redirect an old wait to a replacement.
+`--timeout` defaults to 30000 ms, accepts finite nonnegative values up to 120000 without clamping, and `0` checks once. `--workspace` and `--authority` are optional expected identity checks, not authority grants. App authority is `app`; broker authority is `broker:<attachmentId>`; peer authority is `peer:<attachmentId>`. The name resolves once; exit, rebuild or attachment change cannot redirect an old wait to a replacement.
 
 The unwrapped result includes `sessionId`, `kind`, `matched`, `timedOut` and `observation` (`source`, `generation`, `snapshotVersion`, or null if no snapshot completed). Normal expiry returns `matched:false,timedOut:true`; cancellation/revocation/target change are errors. Limits are 16 waiters per session, 128 globally, 1024 UTF-8 value bytes and a 256 KiB full-screen matching window. Oversized/unavailable screens fail instead of producing a false `gone` match. Regex runs only in terminating workers (two units, 50 ms per evaluation, queue time included in the deadline).
 
-Peer/SSH without the screen lease capability returns `CAPABILITY_UNAVAILABLE`, without local fallback. Broker initial/one-shot snapshots do not acquire a writer; a nonmatching continuous wait requires this Main's attachment. Stable API error codes are printed on stderr, including `INVALID_REGEX`, `UNSUPPORTED_REGEX_FLAGS`, `REGEX_TIMEOUT`, `REGEX_WORKER_UNAVAILABLE`, `RESOURCE_LIMIT`, `SNAPSHOT_TOO_LARGE`, `SCREEN_READ_UNAVAILABLE`, `SCREEN_READ_FAILED`, `CANCELLED`, `AUTHORITY_REVOKED` and `TARGET_CHANGED`. HTTP 4xx exits 64; transport/5xx exits 69. See `api.md` for the complete request/error contract.
+A connected peer terminal checks the host's current screen. Disconnect or exit stops the wait with an error, not a `gone` match. A partial screen fails instead of falling back to cached or local output. SSH returns `CAPABILITY_UNAVAILABLE`; use `termdock session output <id> --mode text --json` to inspect its output.
+
+Broker initial/one-shot snapshots do not acquire a writer; a nonmatching continuous wait requires this Main's attachment. Stable API error codes are printed on stderr, including `INVALID_REGEX`, `UNSUPPORTED_REGEX_FLAGS`, `REGEX_TIMEOUT`, `REGEX_WORKER_UNAVAILABLE`, `RESOURCE_LIMIT`, `SNAPSHOT_TOO_LARGE`, `SCREEN_READ_UNAVAILABLE`, `SCREEN_READ_FAILED`, `CANCELLED`, `AUTHORITY_REVOKED` and `TARGET_CHANGED`. HTTP 4xx exits 64; transport/5xx exits 69. See `api.md` for the complete request/error contract.
