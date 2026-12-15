@@ -1,6 +1,6 @@
 # Code Graph MCP CLI
 
-Snapshot-backed AST answers can include `stale` and `generation`. `stale: true` means the data may be out of date. Treat a missing `stale` as unknown. `generation` identifies the data used for that answer; it is not a time or a number to sort. A result that combines different generations can omit it. Schema `compatibility: current` does not make a snapshot fresh. Status and file listing do not load symbol definitions or call relations. A query that needs a section beyond the memory limit reports `AST_INDEX_TOO_LARGE` instead of returning an empty result.
+Snapshot-backed AST answers can include `stale` and `generation`. `stale: true` means the data may be out of date. Treat a missing `stale` as unknown. `generation` identifies the data used for that answer; it is not a time or a number to sort. A result that combines different generations can omit it. Check `stale` on the answer even if an index status reports `compatibility.state: current`. Status and file listing do not load the full symbol or call graph. If the minimum query response cannot fit in its reply budget, the query reports `AST_INDEX_TOO_LARGE` instead of returning an empty result.
 
 Use Termdock 1.29 or later. Set the MCP client command to `termdock` and pass these arguments:
 
