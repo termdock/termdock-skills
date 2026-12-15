@@ -1,8 +1,8 @@
 # Code Graph MCP CLI
 
-Snapshot-backed AST answers can include `stale` and `generation`. `stale: true` means the data may be out of date. Treat a missing `stale` as unknown. `generation` identifies the data used for that answer; it is not a time or a number to sort. A result that combines different generations can omit it. Check `stale` on the answer even if an index status reports `compatibility.state: current`. Status and file listing do not load the full symbol or call graph. If the minimum query response cannot fit in its reply budget, the query reports `AST_INDEX_TOO_LARGE` instead of returning an empty result.
+Snapshot-backed AST answers can include `stale` and `generation`. `stale: true` means the data may be out of date. Treat a missing `stale` as unknown. `generation` identifies the data used for that answer; it is not a time or a number to sort. A result that combines different generations can omit it. Check `stale` on the answer even if an index status reports `compatibility.state: current`. Status and file listing do not load the full symbol or call graph. If the minimum query response cannot fit in its reply budget, the query reports `AST_INDEX_TOO_LARGE` instead of returning an empty result. `code:context` and `termdock_context` are the exception: when the given `maxBytes` is too small for a valid result, they fail with the message `code:context maxBytes is too small for a valid result`; retry with a larger `maxBytes`.
 
-Use Termdock 1.29 or later. Set the MCP client command to `termdock` and pass these arguments:
+Use Termdock 1.30 or later. Set the MCP client command to `termdock` and pass these arguments:
 
 ```text
 mcp code-graph --path /absolute/path/to/project
