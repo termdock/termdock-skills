@@ -7,6 +7,8 @@ termdock tool ast:search --workspace-path "$PWD" --input '{"term":"UserService"}
 
 Run the example from the project root. The list also accepts `termdock tool --list`. Each `ast:*` and `code:*` entry has a `description` and an `inputSchema` for `--input`. For callers, supply one target. For impact, supply both `projectPath` and `symbolId`.
 
+To find unreachable code, run `termdock tool ast:unreferenced --workspace-path <path> --input '{"scope":"src","languages":["typescript"],"extraEntries":["src/worker.ts"],"limit":50}' --json`. To hide test files from the results, set `includeTests` to false. Test references still count. Add worker files to `extraEntries` if the build creates their paths at run time.
+
 # Code Graph MCP CLI
 
 Snapshot-backed AST answers can include `stale` and `generation`. `stale: true` means the data may be out of date. Treat a missing `stale` as unknown. `generation` identifies the data used for that answer; it is not a time or a number to sort. A result that combines different generations can omit it. Check `stale` on the answer even if an index status reports `compatibility.state: current`. Status and file listing do not load the full symbol or call graph. If the minimum query response cannot fit in its reply budget, the query reports `AST_INDEX_TOO_LARGE` instead of returning an empty result. `code:context` and `termdock_context` are the exception: when the given `maxBytes` is too small for a valid result, they fail with the message `code:context maxBytes is too small for a valid result`; retry with a larger `maxBytes`.

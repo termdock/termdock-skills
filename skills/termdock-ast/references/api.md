@@ -2,6 +2,8 @@
 
 Use authenticated `GET /api/tools` on the Terminal API port, not the AST HTTP port. For each `ast:*` and `code:*` tool, read `description` and `inputSchema` (JSON Schema). Send the input as the body of `POST /api/tools/:name`. Supply workspace context separately in the query string. A tool can be listed even if it is unavailable.
 
+To find unreachable code, call `POST /api/tools/ast%3Aunreferenced?workspaceId=<id>` with the input shown in the CLI reference, or call `termdock_unreferenced` over MCP. Read `coverage` and `unknown` first. `no-inbound-import` means the index found no path from a known entry. `test-only` and `script-only` identify test and script paths. `dynamic-import-possible` warns about a dynamic load in the same directory. Check the source before you remove code. If `truncated` is true, narrow `scope` or `languages` to get fewer candidates.
+
 # Workspace support
 
 The app builds and updates the local SQLite index. It rebuilds older formats from source. The standalone Code Graph MCP server only reads committed data. SQLite can create `-wal` and `-shm` files. Do not delete them.
