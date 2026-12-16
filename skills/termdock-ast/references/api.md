@@ -2,7 +2,9 @@
 
 Use authenticated `GET /api/tools` on the Terminal API port, not the AST HTTP port. For each `ast:*` and `code:*` tool, read `description` and `inputSchema` (JSON Schema). Send the input as the body of `POST /api/tools/:name`. Supply workspace context separately in the query string. A tool can be listed even if it is unavailable.
 
-To find unreachable code, call `POST /api/tools/ast%3Aunreferenced?workspaceId=<id>` with the input shown in the CLI reference, or call `termdock_unreferenced` over MCP. Read `coverage` and `unknown` first. `no-inbound-import` means the index found no path from a known entry. `test-only` and `script-only` identify test and script paths. `dynamic-import-possible` warns about a dynamic load in the same directory. Check the source before you remove code. If `truncated` is true, narrow `scope` or `languages` to get fewer candidates.
+To find unreachable code, call `POST /api/tools/ast%3Aunreferenced?workspaceId=<id>` with the input shown in the CLI reference, or call `termdock_unreferenced` over MCP. Read `coverage` and `unknown` first. For the workspace root, omit `scope` or use `""`, not `"."`. For a file or directory, use a workspace-relative path without a trailing slash.
+
+`no-inbound-import` means the index found no path from a known entry. `module-edges-unmodeled` means the index cannot check module links for that language. See `coverage.languagesWithoutModuleEdges` and the matching items in `unknown`, such as `module-edges:rust`. Resolved calls still count. `test-only` and `script-only` identify paths from tests and scripts. `dynamic-import-possible` warns about a possible dynamic load in the same directory. Check the source before you remove code. If `truncated` is true, narrow `scope` or `languages` to get fewer candidates.
 
 # Workspace support
 
