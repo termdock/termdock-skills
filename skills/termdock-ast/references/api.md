@@ -1,3 +1,7 @@
+# Terminal API discovery
+
+Use authenticated `GET /api/tools` on the Terminal API port, not the AST HTTP port. For each `ast:*` and `code:*` tool, read `description` and `inputSchema` (JSON Schema). Send the input as the body of `POST /api/tools/:name`. Supply workspace context separately in the query string. A tool can be listed even if it is unavailable.
+
 # Workspace support
 
 The app builds and updates the local SQLite index. It rebuilds older formats from source. The standalone Code Graph MCP server only reads committed data. SQLite can create `-wal` and `-shm` files. Do not delete them.
@@ -10,7 +14,7 @@ In workspace details, `data.statistics.fileSet` is optional. Its `state` is `cur
 
 Snapshot-backed AST answers can include `stale` and `generation`. `stale: true` means the data may be out of date. Treat a missing `stale` as unknown. `generation` identifies the data used for that answer; it is not a time or a number to sort. A result that combines different generations can omit it. Check `stale` on the answer even if an index status reports `compatibility.state: current`. Status and file listing do not load the full symbol or call graph. If the minimum query response cannot fit in its reply budget, the query reports `AST_INDEX_TOO_LARGE` instead of returning an empty result. `code:context` and `termdock_context` are the exception: when the given `maxBytes` is too small for a valid result, they fail with the message `code:context maxBytes is too small for a valid result`; retry with a larger `maxBytes`.
 
-Use `code:context` first for a task. Pass `projectPath` and `query` or `task`.
+Use `code:context` first to find files for a task or concept. Pass `projectPath` and `query` or `task`.
 The default limits are 12 symbols, 4 snippets and 20,000 UTF-8 bytes.
 The maximum values are 50, 10 and 40,000. Each symbol has a `sid`,
 `kind`, `relativePath`, `line`, `endLine` and `score`. Snippets include
