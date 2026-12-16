@@ -2,11 +2,21 @@
 name: termdock-ast
 displayName: Termdock AST
 description: Queries AST index to find symbol locations, file dependencies, callers, and impact analysis. Use when user asks where is X, who calls X, what depends on X, or before refactoring. Skip when user provides exact file path.
-version: 14
+version: 15
 minAppVersion: 1.30.0
 ---
 
 # Termdock AST API
+
+## Choose the first tool
+
+| Goal | Termdock CLI tool | Code Graph MCP |
+|---|---|---|
+| Find a symbol by name or fragment | `ast:search` with `term` | `termdock_search` with `query` |
+| Find callers or assess impact | If the target is unknown, use `ast:search` first. Pass the ID to `ast:query-callers` with `scope: "project"` (the default `file` scope skips callers in other files), or to `ast:impact`. | If the target is unknown, use `termdock_search` first. Pass the file path and name to `termdock_callers`, or the ID to `termdock_impact`. |
+| Find a file or concept from a task | `code:context` with `projectPath` and `query` | `termdock_context` with `query` |
+
+Run `termdock tool list --json` to check the purpose and input fields. See [CLI examples](references/cli.md).
 
 ## When to Use This Skill
 
@@ -27,7 +37,7 @@ minAppVersion: 1.30.0
 
 ---
 
-## Quick Start
+## Quick Start for the AST HTTP API
 
 ### Step 1: Get Workspace ID (Required First)
 ```bash
@@ -96,28 +106,6 @@ Returns all symbols and files affected by changing this symbol.
 
 ---
 
-## Decision Flowchart
-
-```
-User asks about code
-        |
-        v
-Is it a "where is X?" question?
-    |yes              |no
-    v                 v
-/api/search      Is it about dependencies?
-    |                 |yes         |no
-    v                 v            v
-Got symbolId?    /api/graph/deps  Is it about call chain?
-    |yes                              |yes         |no
-    v                                 v            v
-Need callers? -----> /api/graph/callers   Use other tools
-Need callees? -----> /api/graph/calls
-Need impact?  -----> /api/impact
-```
-
----
-
 ## Common Patterns
 
 ### Pattern A: Find and Understand a Class
@@ -155,6 +143,10 @@ curl 'http://localhost:3033/api/impact?symbolId=<id>&depth=2&workspace=ws_xxx'
 
 | Error | Cause | Action |
 |-------|-------|--------|
+| Index not built | The project has no saved index | Open the local project in Termdock and run `termdock tool ast:build-index --workspace-path <project-root>`. |
+| AST disabled | Code Analysis is off | In Edit Workspace, turn on Code Analysis. |
+| Remote workspace | AST needs local files | Open a local copy in Termdock. |
+| `AST_INDEX_TOO_LARGE` | A build or reply exceeds a limit | Check the reported limit. For large source files, lower Max indexed file size (MB) in Settings > Advanced and rebuild. For a reply, narrow the query or increase the supported reply budget. |
 | No workspace found | API not running | Start Termdock app |
 | Empty search results | Symbol not indexed | Try partial name or rebuild index |
 | Empty callers / calls / impact | The symbolId may be stale after a code change; these endpoints return an empty success, not 404, for an unknown ID | Re-search to get a fresh ID before trusting an empty result |
