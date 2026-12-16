@@ -7,7 +7,7 @@ termdock tool ast:search --workspace-path "$PWD" --input '{"term":"UserService"}
 
 Run the example from the project root. The list also accepts `termdock tool --list`. Each `ast:*` and `code:*` entry has a `description` and an `inputSchema` for `--input`. For callers, supply one target. For impact, supply both `projectPath` and `symbolId`.
 
-To find unreachable code, run `termdock tool ast:unreferenced --workspace-path <path> --input '{"scope":"src","languages":["typescript"],"extraEntries":["src/worker.ts"],"limit":50}' --json`. To hide test files from the results, set `includeTests` to false. Test references still count. Add worker files to `extraEntries` if the build creates their paths at run time. See the [API reference](api.md) for scope rules and candidate reasons, including `module-edges-unmodeled` and `ambient-declaration`. Read `coverage.unresolvedImports` even for a narrow scope.
+To find unreachable code, run `termdock tool ast:unreferenced --workspace-path <path> --input '{"scope":"src","languages":["typescript"],"extraEntries":["src/worker.ts"],"limit":50}' --json`. To hide test files from the results, set `includeTests` to false. Test references still count. Add worker files to `extraEntries` if the build creates their paths at run time. See the [API reference](api.md) for scope rules and candidate reasons, including `module-edges-unmodeled` and `ambient-declaration`. Read `coverage.unresolvedImports` even for a narrow scope. If the build supplies a worker path at run time, open each call in `coverage.unresolvedLoadSites`, find the target, and add its source path to `extraEntries`, for example `{"extraEntries":["src/main/workers/ast-worker.ts"]}`.
 
 # Code Graph MCP CLI
 
