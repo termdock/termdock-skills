@@ -1,8 +1,8 @@
 ---
 name: termdock-ast
 displayName: Termdock AST
-description: Queries AST index to find symbol locations, file dependencies, callers, and impact analysis. Use when user asks where is X, who calls X, what depends on X, or before refactoring. Skip when user provides exact file path.
-version: 16
+description: Queries AST index to find symbol locations, file dependencies, callers, and impact analysis. Use when user asks where is X, who calls X, what depends on X, or before refactoring. Use an outline for a known file.
+version: 17
 minAppVersion: 1.30.0
 ---
 
@@ -13,7 +13,9 @@ minAppVersion: 1.30.0
 | Goal | Termdock CLI tool | Code Graph MCP |
 |---|---|---|
 | Find a symbol by name or fragment | `ast:search` with `term` | `termdock_search` with `query` |
-| Find callers or assess impact | If the target is unknown, use `ast:search` first. Pass the ID to `ast:query-callers` with `scope: "project"` (the default `file` scope skips callers in other files), or to `ast:impact`. | If the target is unknown, use `termdock_search` first. Pass the file path and name to `termdock_callers`, or the ID to `termdock_impact`. |
+| Find callers or assess impact | Pass `symbol` or `id` to `ast:query-callers` with `scope: "project"` (the default `file` scope skips callers in other files), or to `ast:impact`. | Use `termdock_callers` or `termdock_impact` directly. Pass `symbol` with an optional `filePath`, or pass `id` from search or context. |
+| Trace a call chain | `ast:trace-path` with `from` and `to` | `termdock_trace_path` |
+| List definitions in a file | `ast:outline` with `filePath` | `termdock_outline` |
 | Find a file or concept from a task | `code:context` with `projectPath` and `query` | `termdock_context` with `query` |
 
 Run `termdock tool list --json` to check the purpose and input fields. See [CLI examples](references/cli.md).
@@ -27,7 +29,7 @@ Run `termdock tool list --json` to check the purpose and input fields. See [CLI 
 - You are about to run broad search without a known target
 
 **Skip AST API when:**
-- The user provides an exact file path or a snippet to edit
+- The user gives you the exact code to edit
 - The task is doc-only or config-only (SKILL.md, README, settings)
 - You only need a literal-string search
 

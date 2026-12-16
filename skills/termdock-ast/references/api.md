@@ -25,6 +25,21 @@ The maximum values are 50, 10 and 40,000. Each symbol has a `sid`,
 numbered `lines` and the original `content`. Check `truncation.reasons` and
 `stale` before you cite a result. If the minimum response cannot fit, the tool fails.
 
+Use `ast:impact` with `id`, `sid` or `symbol` to check a change. With `symbol`, you can add `filePath`.
+Use a qualified name such as `Class.method` if names repeat. Set `depth` to 1, 2 or 3 (default 2).
+Read `callers`, `implementations` and `impactedFiles`. Each caller gives the call site in `line` and `column`.
+If present, `definitionLine` is the first line of the caller definition.
+Check `candidates` separately. Name and structural matches do not count toward the totals.
+If `candidatesCapped` is true, the index reached a candidate limit. `inheritedBy` lists classes that inherit a caller.
+Use `projectPath` with `symbolId` for the original impact graph. For `ast:query-callers` and
+`ast:query-callees`, pass one ID (`id`, `sid` or `symbolId`) or a `symbol` with an optional `filePath`.
+
+Use `ast:trace-path` with `from` and `to` (IDs or unique exact names) to find one shortest indexed call chain.
+Set `depth` to 1 through 15 (default 6). Each `callSite` points to the next step. An empty `path` means
+no indexed route within that depth. The tool stops with `AST_INDEX_TOO_LARGE` after 10,000 edges if it needs more.
+Use `ast:outline` with `filePath` to list symbol IDs, names, kinds and lines in source order.
+For impact and outline, pass `next` as `cursor` to get the next page.
+
 Use `ast:search` for a name, fragment or path. For ranked search,
 `maxBytes` limits the native page in UTF-8 bytes. Use `next` as `cursor`
 to resume at the first omitted symbol. Pass the returned SID as

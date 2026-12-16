@@ -5,11 +5,29 @@ termdock tool list --json
 termdock tool ast:search --workspace-path "$PWD" --input '{"term":"UserService"}' --json
 ```
 
-Run the example from the project root. The list also accepts `termdock tool --list`. Each `ast:*` and `code:*` entry has a `description` and an `inputSchema` for `--input`. For callers, supply one target. For impact, supply both `projectPath` and `symbolId`.
+Run the example from the project root. The list also accepts `termdock tool --list`. Each `ast:*` and `code:*` entry has a `description` and an `inputSchema` for `--input`. For callers or impact, supply one target. Use `id` or `symbol` for a detailed impact report. The original `projectPath` and `symbolId` pair returns the original graph.
+
+```bash
+termdock tool ast:impact --workspace-path "$PWD" --input '{"symbol":"AIHistoryService.getSession"}' --json
+termdock tool ast:trace-path --workspace-path "$PWD" --input '{"from":"AIHistoryService.buildSearchIndex","to":"AIHistoryService.getSession"}' --json
+termdock tool ast:outline --workspace-path "$PWD" --input '{"filePath":"src/main/services/ai-history/AIHistoryService.ts"}' --json
+```
 
 To find unreachable code, run `termdock tool ast:unreferenced --workspace-path <path> --input '{"scope":"src","languages":["typescript"],"extraEntries":["src/worker.ts"],"limit":50}' --json`. To hide test files from the results, set `includeTests` to false. Test references still count. Add worker files to `extraEntries` if the build creates their paths at run time. See the [API reference](api.md) for scope rules and candidate reasons, including `module-edges-unmodeled` and `ambient-declaration`. Read `coverage.unresolvedImports` even for a narrow scope. If the build supplies a worker path at run time, open each call in `coverage.unresolvedLoadSites`, find the target, and add its source path to `extraEntries`, for example `{"extraEntries":["src/main/workers/ast-worker.ts"]}`.
 
 # Code Graph MCP CLI
+
+Use `termdock_callers` for direct callers, `termdock_callees` to follow a call chain, or `termdock_impact` for the effects of a change. Pass `{"symbol":"render"}` with an optional `filePath`, or `{"id":"<id>"}`. Do not mix targets. The aliases `sid` and `symbolId` also work for `id`. For a graph, match each edge's `source` and `target` to node IDs.
+
+Use `termdock_trace_path` with `from` and `to` for a shortest indexed chain (default depth 6, maximum 15). Use `termdock_outline` with `filePath` for names and IDs in source order. For `termdock_impact`, check `callers`, `implementations`, `impactedFiles` and `inheritedBy`. Each caller gives the call site in `line` and `column`. If present, `definitionLine` is the first line of the caller definition. Verify `candidates` against the source. Name and structural matches do not count toward the totals. See the [API reference](api.md) for limits.
+
+For `termdock_impact` and `termdock_callers`, use `sources` instead of reading each file again. For a single symbol, look for its definition under `kind: "root"`. Each file has `sites` and numbered `lines`. The target definition and resolved calls take priority over candidates. Check `notShown` for missing lines. Pass `sourceNext` as `sourceCursor` with the same inputs to finish this page. Remove `sourceCursor` before you advance `cursor`. If the source hash differs, rebuild the index.
+
+`termdock_search` lists exact names first. Each exact match has an `impact` hint with its ID.
+
+Both `termdock_search` and `termdock_context` return a workspace-relative `relativePath`, a one-based `line` and a `callers` summary per symbol. `count` covers up to 100 indexed call sites. Treat it as a lower bound if `capped` is true. `sites` shows up to three examples. Follow `full` for all indexed sites, passing `next` as `cursor` until no page remains. Unresolved calls may be missing. MCP omits `compatibility` when current.
+
+Use `termdock_status` only if a tool reports an error or `stale: true`. MCP checks the size and modification time of indexed source files. It does not look for new files. A stale result gives `changedFileCount` and up to three paths in `changedFiles`. Open the project in Termdock to rebuild. If the check cannot finish, MCP returns `freshness: "unverified"` without `stale`.
 
 Snapshot-backed AST answers can include `stale` and `generation`. `stale: true` means the data may be out of date. Treat a missing `stale` as unknown. `generation` identifies the data used for that answer; it is not a time or a number to sort. A result that combines different generations can omit it. Check `stale` on the answer even if an index status reports `compatibility.state: current`. Status and file listing do not load the full symbol or call graph. If the minimum query response cannot fit in its reply budget, the query reports `AST_INDEX_TOO_LARGE` instead of returning an empty result. `code:context` and `termdock_context` are the exception: when the given `maxBytes` is too small for a valid result, they fail with the message `code:context maxBytes is too small for a valid result`; retry with a larger `maxBytes`.
 
