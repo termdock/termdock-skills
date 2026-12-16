@@ -13,7 +13,7 @@ minAppVersion: 1.30.0
 | Goal | Termdock CLI tool | Code Graph MCP |
 |---|---|---|
 | Find a symbol by name or fragment | `ast:search` with `term` | `termdock_search` with `query` |
-| Find callers or assess impact | If the target is unknown, use `ast:search` first. Pass the ID to `ast:query-callers` or `ast:impact`. | If the target is unknown, use `termdock_search` first. Pass the file path and name to `termdock_callers`, or the ID to `termdock_impact`. |
+| Find callers or assess impact | If the target is unknown, use `ast:search` first. Pass the ID to `ast:query-callers` with `scope: "project"` (the default `file` scope skips callers in other files), or to `ast:impact`. | If the target is unknown, use `termdock_search` first. Pass the file path and name to `termdock_callers`, or the ID to `termdock_impact`. |
 | Find a file or concept from a task | `code:context` with `projectPath` and `query` | `termdock_context` with `query` |
 
 Run `termdock tool list --json` to check the purpose and input fields. See [CLI examples](references/cli.md).
