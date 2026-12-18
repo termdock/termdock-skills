@@ -29,7 +29,7 @@ numbered `lines` and the original `content`. Check `truncation.reasons` and
 
 Use `ast:impact` with `id`, `sid` or `symbol` to check a change. With `symbol`, you can add `filePath`.
 Use a qualified name such as `Class.method` if names repeat. Set `depth` to 1, 2 or 3 (default 2).
-Read `callers`, `implementations` and `impactedFiles`. Each caller gives the call site in `line` and `column`.
+Read `callers`, `implementations` and `impactedFiles`. Each caller gives the call site in `line` and `column`. To count call sites, read `directCallSites` (callers at depth 1) and `upstreamCallers` (deeper callers). Both are full counts, not the page length. `definitionKind` is `function`, `method`, `interface-method` (a structural signature) or `property`, and is left out when the index cannot tell.
 If present, `definitionLine` is the first line of the caller definition.
 Check `candidates` separately. Name and structural matches do not count toward the totals.
 If `candidatesCapped` is true, the index reached a candidate limit. `inheritedBy` lists classes that inherit a caller.
