@@ -21,7 +21,11 @@ Use `termdock_callers` for direct callers, `termdock_callees` to follow a call c
 
 Use `termdock_trace_path` with `from` and `to` for a shortest indexed chain (default depth 6, maximum 15). Use `termdock_outline` with `filePath` for names and IDs in source order. For `termdock_impact`, check `callers`, `implementations`, `impactedFiles` and `inheritedBy`. Each caller gives the call site in `line` and `column`. If present, `definitionLine` is the first line of the caller definition. Verify `candidates` against the source. Name and structural matches do not count toward the totals. See the [API reference](api.md) for limits.
 
-For `termdock_impact` and `termdock_callers`, use `sources` instead of reading each file again. For a single symbol, look for its definition under `kind: "root"`. Each file has `sites` and numbered `lines`. The target definition and resolved calls take priority over candidates. Check `notShown` for missing lines. Pass `sourceNext` as `sourceCursor` with the same inputs to finish this page. Remove `sourceCursor` before you advance `cursor`. If the source hash differs, rebuild the index.
+For `termdock_impact` and `termdock_callers`, read `sources` by file. Each file has `sites` and numbered `lines`. A single target has a `root` definition with up to two lines on each side. Resolved calls show the call and caller definition lines. Candidates show only the call line. Check `notShown` for missing lines. If the source hash differs, rebuild the index.
+
+Expect up to 20 impact rows or 20 direct calls per page. The first impact page shows at most five name-only candidates. Pass `sourceNext` as `sourceCursor` with the same inputs to finish the source lines on this page. Then remove `sourceCursor` and pass `next` as `cursor` for more relations.
+
+For `termdock_context`, read `snippets[].lines` for code. The defaults are five symbols, two snippets and 6,000 UTF-8 bytes. Check `truncation.reasons` before you raise `maxNodes`, `maxSnippets` or `maxBytes`.
 
 `termdock_search` lists exact names first. Each exact match has an `impact` hint with its ID.
 
