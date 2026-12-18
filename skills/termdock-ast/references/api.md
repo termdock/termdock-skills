@@ -36,6 +36,8 @@ If `candidatesCapped` is true, the index reached a candidate limit. `inheritedBy
 Use `projectPath` with `symbolId` for the original impact graph. For `ast:query-callers` and
 `ast:query-callees`, pass one ID (`id`, `sid` or `symbolId`) or a `symbol` with an optional `filePath`.
 
+A dispatch step shows `via` (ipc, tool, worker, napi or callback), `key` and `registration` (file, line and column). Check the use at `callSite` or the impact row's `line` and `column`. Only confirmed steps extend a path. Search counts direct calls only. Callback steps can follow a local function argument or a Rust closure with a known receiver type. Cross-crate lookup requires a local Cargo path dependency.
+
 Use `ast:trace-path` with `from` and `to` (IDs or unique exact names) to find one shortest indexed call chain.
 Set `depth` to 1 through 15 (default 6). Each `callSite` points to the next step. An empty `path` means
 no indexed route within that depth. The tool stops with `AST_INDEX_TOO_LARGE` after 10,000 edges if it needs more.
