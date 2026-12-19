@@ -33,7 +33,7 @@ Read `callers`, `implementations` and `impactedFiles`. Each caller gives the cal
 If present, `definitionLine` is the first line of the caller definition.
 Check `candidates` separately. Name and structural matches do not count toward the totals.
 If `candidatesCapped` is true, the index reached a candidate limit. `inheritedBy` lists classes that inherit a caller.
-For TS/JS, `constructedAt` lists indexed `new` sites for classes that own direct callers or candidates and for classes in `inheritedBy`. Each entry gives `class`, `classId`, `file`, `line`, the enclosing function (`by`) and the matching caller ID (`caller`) on this page. Each group shows up to 20 entries outside the page count. Check `constructedTruncated` for omitted sites.
+For TS/JS, `constructedAt` lists indexed `new` sites for classes that own direct callers or candidates and for classes in `inheritedBy`. The field is absent when no sites are shown. Each entry gives `class`, `classId`, `file`, one-based `line` and `column`, the enclosing function (`by`) and the matching caller ID (`caller`) on this page. Each group shows up to 20 entries outside the page count. Check `constructedTruncated` for omitted sites.
 Use `projectPath` with `symbolId` for the original impact graph. For `ast:query-callers` and
 `ast:query-callees`, pass one ID (`id`, `sid` or `symbolId`) or a `symbol` with an optional `filePath`.
 
