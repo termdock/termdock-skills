@@ -37,7 +37,7 @@ For TS/JS, `constructedAt` lists indexed `new` sites for classes that own direct
 Use `projectPath` with `symbolId` for the original impact graph. For `ast:query-callers` and
 `ast:query-callees`, pass one ID (`id`, `sid` or `symbolId`) or a `symbol` with an optional `filePath`.
 
-A dispatch step shows `via` (ipc, tool, worker, napi or callback), `key` and `registration` (file, line and column). Check the use at `callSite` or the impact row's `line` and `column`. Only confirmed steps extend a path. Search counts direct calls only. Callback steps can follow a local function argument or a Rust closure with a known receiver type. Cross-crate lookup requires a local Cargo path dependency.
+A dispatch step shows `via` (ipc, tool, worker, napi, callback, registration or argument), `key` and `registration` (file, line and column). Check the use at `callSite` or the impact row's `line` and `column`. A step with `via: "argument"` infers an implementation. Check the injection site in `registration` and the interface method in `key`. A step with `via: "registration"` links a tool or literal event to its handler. It does not mean the handler ran. A renderer call with a literal tool name can reach a unique handler through `via: "tool"`. Search counts direct calls only. Callback steps can follow a local function argument or a Rust closure with a known receiver type. Cross-crate lookup requires a local Cargo path dependency.
 
 Use `ast:trace-path` with `from` and `to` (IDs or unique exact names) to find one shortest indexed call chain.
 Set `depth` to 1 through 15 (default 6). Each `callSite` points to the next step. An empty `path` means
