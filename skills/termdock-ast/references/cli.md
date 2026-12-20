@@ -17,7 +17,7 @@ To find unreachable code, run `termdock tool ast:unreferenced --workspace-path <
 
 # Code Graph MCP CLI
 
-Start with `termdock_explore` for a task or a bag of symbol and file names. Read `flow` first, then `snippets[].lines` by file. Treat shown source as already Read. Do not open those files again. Check `completeness` for omissions. For missing lines, pass `file` or `filePath` to `termdock_node`. Use one range: `offset` and `limit` (default 1 and 2,000), inclusive `startLine` and `endLine` (also `start` and `end`, or `from` and `to`), or `line` with `context` on each side. For overloads and call trails, pass `symbol` alone. Use `termdock_search` for locations only (default 10).
+Start with `termdock_explore` for a task or a bag of symbol and file names. Read `freshness`, `flow` and `snippets[].lines` in the answer. Do not read shown ranges again. Put ALL missing ranges and symbols in ONE `termdock_node` call, as in one shell line. Use `reads: [{file, ranges: [{start,end}, {offset,limit}, {line,context}]}]` and/or `symbols: [name]`. The reply groups numbered lines by file and merges overlaps. Check `omitted` and `missingSymbols` if the 48,000-byte reply is partial. For a single range use `file` or `filePath` with `offset` and `limit` (default 1 and 2,000), inclusive `startLine` and `endLine` (also `start` and `end`, or `from` and `to`), or `line` with `context` on each side. For overloads and call trails, pass `symbol` alone. Use `termdock_search` for locations only (default 10).
 
 Use `termdock_callers`, `termdock_callees` (depth 1 to 15) or `termdock_impact` for more graph evidence.
 
