@@ -2,7 +2,7 @@
 name: termdock-ast
 displayName: Termdock AST
 description: Queries AST index to find symbol locations, file dependencies, callers, and impact analysis. Use when user asks where is X, who calls X, what depends on X, or before refactoring. Use an outline for a known file.
-version: 33
+version: 34
 minAppVersion: 1.30.2
 ---
 
@@ -62,7 +62,7 @@ The list is ordered by status and name, not by which project you are in, so pick
 
 ## Code Graph MCP
 
-Start with `termdock_explore` for a task or a bag of symbol and file names. Check `freshness`. In `indexedCallLines`, `sites` gives resolved direct call lines. If `complete` is true, all such lines in the index are listed for that symbol even if source is partial. Treat `possible` as unconfirmed same-name calls, not edges. This does not cover all text mentions or files outside the index. Cite the numbered source directly. From `nextReads`, choose only missing ranges. Put ALL missing ranges and symbols in ONE `termdock_node` call, as in one shell line. Use `ranges: ["path:start-end"]` and/or `symbols: [name]`. Use `path:start` for one line or a path for the default slice. Objects accept `file`, `filePath` or `path` with the single-range fields below. With `ranges`, each string in `snippets[].lines` contains a merged block. Only its first line has a `line:` prefix. For a number on every line, use `reads: [{file, ranges: [{start,end}]}]` instead. Check `omitted` and `missingSymbols` if the 48,000-byte reply is partial. For a single range use `file` or `filePath` with `offset` and `limit` (default 1 and 2,000), inclusive `startLine` and `endLine` (also `start` and `end`, or `from` and `to`), or `line` with `context` on each side. For overloads and call trails, pass `symbol` alone. Use `termdock_search` for locations only (default 10).
+Start with `termdock_explore` for a task or a bag of symbol and file names. Check `freshness`. If present, use `dispatchRoute` for call and registration locations. It can show alternate branches. Use `bridgeSites` for source matches in importers. A `possible` call is not a proven link. In `indexedCallLines`, `sites` gives resolved direct call lines. If `complete` is true, all such lines in the index are listed for that symbol even if source is partial. Treat `possible` as unconfirmed same-name calls, not edges. This does not cover all text mentions or files outside the index. Cite the numbered source directly. From `nextReads`, choose only missing ranges. Put ALL missing ranges and symbols in ONE `termdock_node` call, as in one shell line. Use `ranges: ["path:start-end"]` and/or `symbols: [name]`. Use `path:start` for one line or a path for the default slice. Objects accept `file`, `filePath` or `path` with the single-range fields below. With `ranges`, each string in `snippets[].lines` contains a merged block. Only its first line has a `line:` prefix. For a number on every line, use `reads: [{file, ranges: [{start,end}]}]` instead. Check `omitted` and `missingSymbols` if the 48,000-byte reply is partial. For a single range use `file` or `filePath` with `offset` and `limit` (default 1 and 2,000), inclusive `startLine` and `endLine` (also `start` and `end`, or `from` and `to`), or `line` with `context` on each side. For overloads and call trails, pass `symbol` alone. Use `termdock_search` for locations only (default 10).
 
 If your MCP client needs to start the built-in read-only server, see [references/cli.md](references/cli.md). This server reads a saved index and does not need the AST HTTP API.
 
