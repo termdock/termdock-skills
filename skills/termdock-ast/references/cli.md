@@ -17,7 +17,7 @@ To find unreachable code, run `termdock tool ast:unreferenced --workspace-path <
 
 # Code Graph MCP CLI
 
-Start with `termdock_explore` for a task or a bag of symbol and file names. Read `flow` first, then `snippets[].lines` by file. Treat shown source as already Read. Do not open those files again. Check `completeness` for omissions. Use `termdock_node` with `file`, one-based `offset` and `limit` for missing lines, or `symbol` for overloads and call trails. Use `termdock_search` for locations only (default 10).
+Start with `termdock_explore` for a task or a bag of symbol and file names. Read `flow` first, then `snippets[].lines` by file. Treat shown source as already Read. Do not open those files again. Check `completeness` for omissions. For missing lines, pass `file` or `filePath` to `termdock_node`. Use one range: `offset` and `limit` (default 1 and 2,000), inclusive `startLine` and `endLine` (also `start` and `end`, or `from` and `to`), or `line` with `context` on each side. For overloads and call trails, pass `symbol` alone. Use `termdock_search` for locations only (default 10).
 
 Use `termdock_callers`, `termdock_callees` (depth 1 to 15) or `termdock_impact` for more graph evidence.
 
@@ -31,7 +31,7 @@ Expect up to 20 impact rows or 20 direct calls per page. The first impact page s
 
 Use `termdock_status` only if a tool reports an error or `stale: true`. MCP checks the size and modification time of indexed source files. It does not look for new files. A stale result gives `changedFileCount` and up to three paths in `changedFiles`. Open the project in Termdock to rebuild. If the check cannot finish, MCP returns `freshness: "unverified"` without `stale`.
 
-Snapshot-backed AST answers can include `stale` and `generation`. `stale: true` means the data may be out of date. Treat a missing `stale` as unknown. `generation` identifies the data used for that answer; it is not a time or a number to sort. A result that combines different generations can omit it. Check `stale` on the answer even if an index status reports `compatibility.state: current`. Status and file listing do not load the full symbol or call graph. If the minimum query response cannot fit in its reply budget, the query reports `AST_INDEX_TOO_LARGE` instead of returning an empty result. `code:context` and `termdock_explore` report a budget error if the response cannot fit. Increase `maxBytes`.
+Snapshot-backed AST answers can include `stale` and `generation`. `stale: true` means the data may be out of date. Treat a missing `stale` as unknown. `generation` identifies the data used for that answer; it is not a time or a number to sort. A result that combines different generations can omit it. Check `stale` on the answer even if an index status reports `compatibility.state: current`. Status and file listing do not load the full symbol or call graph. If the minimum query response cannot fit in its reply budget, the query reports `AST_INDEX_TOO_LARGE` instead of returning an empty result. For `code:context`, increase `maxBytes` if the response cannot fit. For `termdock_explore`, `maxBytes` is a hint. The budget is at least 6,000 bytes for names and 32,000 for word searches, up to 48,000.
 
 Use Termdock 1.30 or later. Set the MCP client command to `termdock` and pass these arguments:
 

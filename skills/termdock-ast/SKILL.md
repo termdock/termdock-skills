@@ -2,7 +2,7 @@
 name: termdock-ast
 displayName: Termdock AST
 description: Queries AST index to find symbol locations, file dependencies, callers, and impact analysis. Use when user asks where is X, who calls X, what depends on X, or before refactoring. Use an outline for a known file.
-version: 28
+version: 29
 minAppVersion: 1.30.1
 ---
 
@@ -62,7 +62,7 @@ The list is ordered by status and name, not by which project you are in, so pick
 
 ## Code Graph MCP
 
-Start with `termdock_explore` for a task or a bag of symbol and file names. Read `flow` first, then `snippets[].lines` by file. Treat shown source as already Read. Do not open those files again. Check `completeness` for omissions. Use `termdock_node` with `file`, one-based `offset` and `limit` for missing lines, or `symbol` for overloads and call trails. Use `termdock_search` for locations only (default 10).
+Start with `termdock_explore` for a task or a bag of symbol and file names. Read `flow` first, then `snippets[].lines` by file. Treat shown source as already Read. Do not open those files again. Check `completeness` for omissions. For missing lines, pass `file` or `filePath` to `termdock_node`. Use one range: `offset` and `limit` (default 1 and 2,000), inclusive `startLine` and `endLine` (also `start` and `end`, or `from` and `to`), or `line` with `context` on each side. For overloads and call trails, pass `symbol` alone. Use `termdock_search` for locations only (default 10).
 
 If your MCP client needs to start the built-in read-only server, see [references/cli.md](references/cli.md). This server reads a saved index and does not need the AST HTTP API.
 
