@@ -2,8 +2,8 @@
 name: termdock-ast
 displayName: Termdock AST
 description: Queries AST index to find symbol locations, file dependencies, callers, and impact analysis. Use when user asks where is X, who calls X, what depends on X, or before refactoring. Use an outline for a known file.
-version: 27
-minAppVersion: 1.30.0
+version: 28
+minAppVersion: 1.30.1
 ---
 
 # Termdock AST API
@@ -13,10 +13,10 @@ minAppVersion: 1.30.0
 | Goal | Termdock CLI tool | Code Graph MCP |
 |---|---|---|
 | Find a symbol by name or fragment | `ast:search` with `term` | `termdock_search` with `query` |
-| Find callers or assess impact | Pass `symbol` or `id` to `ast:query-callers` with `scope: "project"` (the default `file` scope skips callers in other files), or to `ast:impact`. | Use `termdock_callers` or `termdock_impact` directly. Pass `symbol` with an optional `filePath`, or pass `id` from search or context. |
-| Trace a call chain | `ast:trace-path` with `from` and `to` | `termdock_trace_path` |
-| List definitions in a file | `ast:outline` with `filePath` | `termdock_outline` |
-| Find a file or concept from a task | `code:context` with `projectPath` and `query` | `termdock_context` with `query` |
+| Find callers or assess impact | Pass `symbol` or `id` to `ast:query-callers` with `scope: "project"` (the default `file` scope skips callers in other files), or to `ast:impact`. | Use `termdock_callers` or `termdock_impact` for details. Pass `symbol` with an optional `filePath`, or pass `id` from search or explore. |
+| Trace a call chain | `ast:trace-path` with `from` and `to` | `termdock_explore` with both names |
+| List definitions in a file | `ast:outline` with `filePath` | `termdock_node` with `file` |
+| Find a file or concept from a task | `code:context` with `projectPath` and `query` | `termdock_explore` with `query` |
 
 Run `termdock tool list --json` to check the purpose and input fields. See [CLI examples](references/cli.md).
 
@@ -61,6 +61,8 @@ The list is ordered by status and name, not by which project you are in, so pick
 ---
 
 ## Code Graph MCP
+
+Start with `termdock_explore` for a task or a bag of symbol and file names. Read `flow` first, then `snippets[].lines` by file. Treat shown source as already Read. Do not open those files again. Check `completeness` for omissions. Use `termdock_node` with `file`, one-based `offset` and `limit` for missing lines, or `symbol` for overloads and call trails. Use `termdock_search` for locations only (default 10).
 
 If your MCP client needs to start the built-in read-only server, see [references/cli.md](references/cli.md). This server reads a saved index and does not need the AST HTTP API.
 
@@ -177,7 +179,7 @@ Always check `success` before using `data`.
 
 ### Symbol Detail Positions
 
-`/api/symbols/<symbolId>` returns `line` and `column` as 0-indexed values. The `symbols` method of `POST /api/query` and the `termdock_node` tool expose the same start as `location.range.start.line` and `.character`. Do not assume `range.end` covers the full declaration: when no top-level end position is available it falls back to the start.
+`/api/symbols/<symbolId>` returns `line` and `column` as 0-indexed values. The `symbols` method of `POST /api/query` exposes the same start as `location.range.start.line` and `.character`. Do not assume `range.end` covers the full declaration: when no top-level end position is available it falls back to the start.
 
 ### References Analysis
 
