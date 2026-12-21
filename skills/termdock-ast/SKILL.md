@@ -2,7 +2,7 @@
 name: termdock-ast
 displayName: Termdock AST
 description: Queries AST index to find symbol locations, file dependencies, callers, and impact analysis. Use when user asks where is X, who calls X, what depends on X, or before refactoring. Use an outline for a known file.
-version: 40
+version: 41
 minAppVersion: 1.30.4
 ---
 
@@ -62,7 +62,7 @@ The list is ordered by status and name, not by which project you are in, so pick
 
 ## Code Graph MCP
 
-By default, only `termdock_explore` is listed. You can still call other tools by name. Set `CODEGRAPH_MCP_TOOLS` to a comma-separated list such as `explore,node,search` to list and allow only those tools.
+By default, only `termdock_explore` is listed. You can still call other tools by name. Set `TERMDOCK_MCP_TOOLS` to a comma-separated list such as `explore,node,search` to list and allow only those tools.
 
 MCP returns Markdown in `content`. For `termdock_explore`, `structuredContent` gives index status by default. Only programs that need the full JSON should set `structured: true`. Each `Read` list gives the exact lines already shown. Batch independent checks in one turn. Read only missing definitions and relevant branches. Correct the input if you see guidance. Only failures set `isError`. The default file view is a tree. Use `format` set to `flat`, `grouped` (by language), or `package` for other views. Use `includeMetadata: false` to hide file details.
 
