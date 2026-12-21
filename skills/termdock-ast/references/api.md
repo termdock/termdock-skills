@@ -67,4 +67,4 @@ For `ast:index-status` and successful `ast:list-files`, `compatibility` can incl
 
 If no index data is available for a query, check the error code. `INDEX_NOT_BUILT` means no usable data was found for that operation. `ast:search` and AST query metadata may also carry `compatibility`. The standalone Code Graph MCP reads committed SQLite data, which can be stale. It does not write or rebuild the index.
 
-On the standalone Code Graph MCP, check all `content` items. A successful query can include a separate item for non-current compatibility. `termdock_status` reports it under `index.compatibility`; `termdock_files` reports it in its result.
+Read `structuredContent.compatibility` for a stale MCP result. For `termdock_status`, read `structuredContent.index.compatibility`.
