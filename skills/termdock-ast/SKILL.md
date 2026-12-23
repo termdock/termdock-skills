@@ -1,12 +1,24 @@
 ---
 name: termdock-ast
 displayName: Termdock AST
-description: Queries AST index to find symbol locations, file dependencies, callers, and impact analysis. Use when user asks where is X, who calls X, what depends on X, or before refactoring. Skip when user provides exact file path.
-version: 11
-minAppVersion: 1.29.0
+description: Queries AST index to find symbol locations, file dependencies, callers, and impact analysis. Use when user asks where is X, who calls X, what depends on X, or before refactoring. Use an outline for a known file.
+version: 43
+minAppVersion: 1.30.0
 ---
 
 # Termdock AST API
+
+## Choose the first tool
+
+| Goal | Termdock CLI tool | Code Graph MCP |
+|---|---|---|
+| Find a symbol by name or fragment | `ast:search` with `term` | `termdock_search` with `query` |
+| Find callers or assess impact | Pass `symbol` or `id` to `ast:query-callers` with `scope: "project"` (the default `file` scope skips callers in other files), or to `ast:impact`. | Use `termdock_callers` or `termdock_impact` for details. Pass `symbol` with an optional `filePath`, or pass `id` from search or explore. |
+| Trace a call chain | `ast:trace-path` with `from` and `to` | `termdock_explore` with both names |
+| List definitions in a file | `ast:outline` with `filePath` | `termdock_node` with `file` and `symbolsOnly: true` |
+| Find a file or concept from a task | `code:context` with `projectPath` and `query` | `termdock_explore` with `query` |
+
+Run `termdock tool list --json` to check the purpose and input fields. See [CLI examples](references/cli.md).
 
 ## When to Use This Skill
 
@@ -17,7 +29,7 @@ minAppVersion: 1.29.0
 - You are about to run broad search without a known target
 
 **Skip AST API when:**
-- The user provides an exact file path or a snippet to edit
+- The user gives you the exact code to edit
 - The task is doc-only or config-only (SKILL.md, README, settings)
 - You only need a literal-string search
 
@@ -27,7 +39,7 @@ minAppVersion: 1.29.0
 
 ---
 
-## Quick Start
+## Quick Start for the AST HTTP API
 
 ### Step 1: Get Workspace ID (Required First)
 ```bash
@@ -49,6 +61,26 @@ The list is ordered by status and name, not by which project you are in, so pick
 ---
 
 ## Code Graph MCP
+
+By default, only `termdock_explore` is listed. You can still call other tools by name. Set `TERMDOCK_MCP_TOOLS` to a comma-separated list such as `explore,node,search` to list and allow only those tools.
+
+MCP returns Markdown in `content`. For `termdock_explore`, `structuredContent` gives index status by default. Only programs that need the full JSON should set `structured: true`. Each `Read` list gives the exact lines already shown. Batch independent checks in one turn. Read only missing definitions and relevant branches. Correct the input if you see guidance. Only failures set `isError`. The default file view is a tree. Use `format` set to `flat`, `grouped` (by language), or `package` for other views. Use `includeMetadata: false` to hide file details.
+
+Start with `termdock_explore` for a question or a list of symbol and file names. Use `maxFiles` (1 to 20) to limit source files. The default is 4 below 150 indexed files, 5 below 500 and 8 otherwise. The index includes tests outside compiler roots. Read Flow first. Cite the numbered lines under each file name. Check `freshness` in `structuredContent`. If present, use `dispatchRoute` for call and registration locations. It can show alternate branches. Use `bridgeSites` for source matches in importers. A `possible` call is not a proven link. In `indexedCallLines`, `sites` gives resolved direct call lines. If `complete` is true, all such lines in the index are listed for that symbol even if source is partial. Treat `possible` as unconfirmed same-name calls, not edges. This does not cover all text mentions or files outside the index. Gap markers give omitted line ranges.
+
+Ask `termdock_explore` for missing definitions by name. If `termdock_node` is available, batch the missing ranges with definitions, or with symbol references and text searches, in one call.
+
+```json
+{"ranges":["a.ts:3-9"],"references":["open","save"],"patterns":["literal.text",{"regex":"register|inject","paths":["src"],"globs":["*.ts","!*.generated.ts"]}]}
+```
+
+Use `nextReads` for missing ranges. Lines start at 1. Both ends count. Use `path:start` for one line or a path for the first 2,000 lines. In `snippets[].lines`, only the first line of a merged range has a line number. Objects in `ranges` accept `file`, `filePath` or `path` with the single-range fields below. For a number on every line, use `reads: [{file, ranges: [{start,end}]}]` instead. For reads alone, check `omitted`. In mixed results, `n|` starts a read at line n. Each following `|` adds one line.
+
+For a single range, use `file` or `filePath` with `offset` and `limit` (default 1 and 2,000), inclusive `startLine` and `endLine` (also `start` and `end`, or `from` and `to`), or `line` with `context` on each side. Use `file` with `symbolsOnly: true` for a file map and dependents.
+
+Use `symbol` alone for a definition and its call trail. Add `includeCode: true` for the body. Select an overload with `file` and `line`, or pass `symbolId`. Use `symbols: [name]` to read definitions in a batch. Names that are not found are in `missingSymbols`. Do not combine `symbols` with `references` or `patterns`. Use `references` for references. A `?` marks text evidence, not a proven call. A string pattern matches literal text. For alternatives, use a Rust regex. Set `paths` and `globs` on the request or each pattern. Product paths come first, then tests, fixtures and mocks marked `[test]`. Each group is in path order. Search pages hold up to 48,000 UTF-8 bytes. Repeat the request with the returned `cursor` for more.
+
+Direct callers and callees accept `limit` (default 20) and `offset` (default 0). Filter `termdock_files` with `path`, `pattern` and `maxDepth`. Use `termdock_search` for locations only (default 10). Filter by `kind` if needed. For callers, callees and impact, `file` is an alias for `filePath`.
 
 If your MCP client needs to start the built-in read-only server, see [references/cli.md](references/cli.md). This server reads a saved index and does not need the AST HTTP API.
 
@@ -96,28 +128,6 @@ Returns all symbols and files affected by changing this symbol.
 
 ---
 
-## Decision Flowchart
-
-```
-User asks about code
-        |
-        v
-Is it a "where is X?" question?
-    |yes              |no
-    v                 v
-/api/search      Is it about dependencies?
-    |                 |yes         |no
-    v                 v            v
-Got symbolId?    /api/graph/deps  Is it about call chain?
-    |yes                              |yes         |no
-    v                                 v            v
-Need callers? -----> /api/graph/callers   Use other tools
-Need callees? -----> /api/graph/calls
-Need impact?  -----> /api/impact
-```
-
----
-
 ## Common Patterns
 
 ### Pattern A: Find and Understand a Class
@@ -155,6 +165,10 @@ curl 'http://localhost:3033/api/impact?symbolId=<id>&depth=2&workspace=ws_xxx'
 
 | Error | Cause | Action |
 |-------|-------|--------|
+| Index not built | The project has no saved index | Open the local project in Termdock and run `termdock tool ast:build-index --workspace-path <project-root>`. |
+| AST disabled | Code Analysis is off | In Edit Workspace, turn on Code Analysis. |
+| Remote workspace | AST needs local files | Open a local copy in Termdock. |
+| `AST_INDEX_TOO_LARGE` | A build or reply exceeds a limit | Check the reported limit. For large source files, lower Max indexed file size (MB) in Settings > Advanced and rebuild. For a reply, narrow the query or increase the supported reply budget. |
 | No workspace found | API not running | Start Termdock app |
 | Empty search results | Symbol not indexed | Try partial name or rebuild index |
 | Empty callers / calls / impact | The symbolId may be stale after a code change; these endpoints return an empty success, not 404, for an unknown ID | Re-search to get a fresh ID before trusting an empty result |
@@ -183,7 +197,7 @@ Always check `success` before using `data`.
 
 ### Symbol Detail Positions
 
-`/api/symbols/<symbolId>` returns `line` and `column` as 0-indexed values. The `symbols` method of `POST /api/query` and the `termdock_node` tool expose the same start as `location.range.start.line` and `.character`. Do not assume `range.end` covers the full declaration: when no top-level end position is available it falls back to the start.
+`/api/symbols/<symbolId>` returns `line` and `column` as 0-indexed values. The `symbols` method of `POST /api/query` exposes the same start as `location.range.start.line` and `.character`. Do not assume `range.end` covers the full declaration: when no top-level end position is available it falls back to the start.
 
 ### References Analysis
 
